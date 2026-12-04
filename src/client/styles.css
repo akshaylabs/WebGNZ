@@ -166,11 +166,11 @@
   --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Native macOS Vector Cursors (sleek default arrow + apple_cursor hand/text/action variants) */
-  --cursor-default: url("/cursors/macos-default.svg") 5 3, default;
-  --cursor-pointer: url("/cursors/macos-pointer.svg") 11 7, pointer;
-  --cursor-text: url("/cursors/macos-text.svg") 16 17, text;
-  --cursor-not-allowed: url("/cursors/macos-not-allowed.svg") 7 2, not-allowed;
-  --cursor-copy: url("/cursors/macos-copy.svg") 7 2, copy;
+  --cursor-default: url("./cursors/macos-default.svg") 5 3, default;
+  --cursor-pointer: url("./cursors/macos-pointer.svg") 11 7, pointer;
+  --cursor-text: url("./cursors/macos-text.svg") 16 17, text;
+  --cursor-not-allowed: url("./cursors/macos-not-allowed.svg") 7 2, not-allowed;
+  --cursor-copy: url("./cursors/macos-copy.svg") 7 2, copy;
 }
 
 * {

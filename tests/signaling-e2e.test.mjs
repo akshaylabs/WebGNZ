@@ -289,3 +289,81 @@ test('End-to-end gRPC-Web signaling, TURN credential minting, and ZTA enforcemen
   aliceStreamAbort.abort();
   await readLoop;
 });
+
+test('Proxy-safe long-poll SubscribeSignals mode delivers buffered and live events cleanly', async (t) => {
+  const { server } = createWebGnzServer({
+    tokenSecret: 'unit-test-poll-secret',
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => {
+    server.closeAllConnections?.();
+    server.close();
+  });
+  const { port } = server.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  const alice = await makeTestPeer('Alice-Poll');
+  const bob = await makeTestPeer('Bob-Poll');
+  const inviteSecret = 'poll-secret-123';
+
+  const createRes = await grpcUnary(baseUrl, 'CreateRoom', 'CreateRoomRequest', 'CreateRoomResponse', {
+    peer: alice.identity,
+    roomPolicyHash: sha256Hex(inviteSecret),
+    ttlSeconds: 300,
+  });
+  assert.equal(createRes.trailers.status, GRPC_STATUS.OK);
+  const roomId = createRes.body.roomId;
+
+  const pollOnce = async (token, waitMs) => {
+    const res = await fetch(`${baseUrl}/webgnz.signaling.v1.SignalingService/SubscribeSignals`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': GRPC_WEB_CONTENT_TYPE,
+        'X-Grpc-Web-Mode': 'poll',
+        'X-Grpc-Web-Poll-Wait': String(waitMs),
+        Authorization: `Bearer ${token}`,
+      },
+      body: encodeGrpcFrame(encodeMessage('SubscribeSignalsRequest', { roomId }), false),
+    });
+    assert.equal(res.status, 200);
+    assert.ok(res.headers.get('content-length'));
+    const raw = new Uint8Array(await res.arrayBuffer());
+    const frames = new GrpcFrameParser().push(raw);
+    const events = [];
+    let trailer = null;
+    for (const f of frames) {
+      if (f.isTrailer) trailer = decodeTrailers(f.data);
+      else events.push(decodeMessage('SignalEvent', f.data));
+    }
+    return { events, trailer };
+  };
+
+  // 1. Immediate poll handshake (wait = 0)
+  const initPoll = await pollOnce(createRes.body.sessionToken, 0);
+  assert.equal(initPoll.events.length, 0);
+  assert.equal(initPoll.trailer?.status, GRPC_STATUS.OK);
+  assert.equal(initPoll.trailer?.message, 'poll_init');
+
+  // 2. Short idle poll timeout returns cleanly without closing room or emitting peer_left
+  const idlePoll = await pollOnce(createRes.body.sessionToken, 60);
+  assert.equal(idlePoll.events.length, 0);
+  assert.equal(idlePoll.trailer?.status, GRPC_STATUS.OK);
+  assert.equal(idlePoll.trailer?.message, 'poll_timeout');
+
+  // 3. Pending poll wakes immediately when Bob joins
+  const waitingPollPromise = pollOnce(createRes.body.sessionToken, 3000);
+  await new Promise((r) => setTimeout(r, 30));
+  const bobJoin = await grpcUnary(baseUrl, 'JoinRoom', 'JoinRoomRequest', 'JoinRoomResponse', {
+    roomId,
+    inviteVerifier: inviteSecret,
+    peer: bob.identity,
+  });
+  assert.equal(bobJoin.trailers.status, GRPC_STATUS.OK);
+
+  const liveBatch = await waitingPollPromise;
+  assert.equal(liveBatch.trailer?.status, GRPC_STATUS.OK);
+  assert.equal(liveBatch.trailer?.message, 'poll_batch');
+  assert.equal(liveBatch.events.length, 1);
+  assert.equal(liveBatch.events[0].signalType, 'peer_joined');
+  assert.equal(liveBatch.events[0].fromPeerId, bob.identity.peerId);
+});

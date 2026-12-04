@@ -155,7 +155,10 @@ export function createWebGnzServer(options = {}) {
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url || '/', 'http://localhost');
-    const remoteIp = req.socket?.remoteAddress || 'unknown';
+    const clientKey =
+      req.headers['x-forwarded-for']?.split(',')[0]?.trim() ||
+      req.socket?.remoteAddress ||
+      'unknown';
 
     if (req.method === 'GET' && url.pathname === '/healthz') {
       res.writeHead(200, {
@@ -175,7 +178,7 @@ export function createWebGnzServer(options = {}) {
     }
 
     if (req.method === 'POST' && url.pathname.startsWith('/webgnz.signaling.v1.SignalingService/')) {
-      if (!rateLimiter.allow(remoteIp)) {
+      if (!rateLimiter.allow(clientKey)) {
         sendGrpcUnaryError(res, new GrpcError(GRPC_STATUS.RESOURCE_EXHAUSTED, 'Rate limit exceeded'));
         return;
       }
@@ -203,6 +206,98 @@ export function createWebGnzServer(options = {}) {
             throw new GrpcError(GRPC_STATUS.INVALID_ARGUMENT, 'Missing gRPC-Web request frame');
           }
           const msg = decodeMessage('SubscribeSignalsRequest', dataFrame.data);
+          const isPoll = String(req.headers['x-grpc-web-mode'] || '').toLowerCase() === 'poll';
+
+          if (isPoll) {
+            const rawWait = req.headers['x-grpc-web-poll-wait'];
+            const pollWaitMs =
+              rawWait !== undefined && Number.isFinite(Number(rawWait))
+                ? Math.max(0, Math.min(Number(rawWait), 15_000))
+                : 10_000;
+
+            let closed = false;
+            let cleanup = () => {};
+            const bodyChunks = [];
+            let flushTimer = null;
+            let idleTimer = null;
+            const clearTimers = () => {
+              if (flushTimer) {
+                clearTimeout(flushTimer);
+                flushTimer = null;
+              }
+              if (idleTimer) {
+                clearTimeout(idleTimer);
+                idleTimer = null;
+              }
+            };
+
+            const sink = {
+              push(event) {
+                if (closed || res.writableEnded) return;
+                bodyChunks.push(encodeGrpcFrame(encodeMessage('SignalEvent', event), false));
+                if (idleTimer) {
+                  clearTimeout(idleTimer);
+                  idleTimer = null;
+                }
+                if (!flushTimer) {
+                  flushTimer = setTimeout(() => {
+                    sink.close(GRPC_STATUS.OK, 'poll_batch');
+                  }, 25);
+                  flushTimer.unref?.();
+                }
+              },
+              close(status = GRPC_STATUS.OK, message = '') {
+                if (closed) return;
+                closed = true;
+                clearTimers();
+                const expectedCycle =
+                  status === GRPC_STATUS.OK &&
+                  (message === 'poll_batch' ||
+                    message === 'poll_timeout' ||
+                    message === 'poll_init');
+                cleanup(expectedCycle);
+                if (res.writableEnded) return;
+                bodyChunks.push(encodeTrailers(status, message));
+                const payload = Buffer.concat(bodyChunks);
+                res.writeHead(200, {
+                  ...SECURITY_HEADERS,
+                  'Content-Type': GRPC_WEB_CONTENT_TYPE,
+                  'Content-Length': String(payload.length),
+                  'Cache-Control': 'no-store',
+                });
+                res.end(payload);
+              },
+            };
+
+            cleanup = service.subscribeSignals(msg, req.headers.authorization, sink, { poll: true });
+
+            if (!closed && !flushTimer) {
+              if (pollWaitMs === 0) {
+                sink.close(GRPC_STATUS.OK, 'poll_init');
+              } else {
+                idleTimer = setTimeout(() => {
+                  sink.close(GRPC_STATUS.OK, 'poll_timeout');
+                }, pollWaitMs);
+                idleTimer.unref?.();
+              }
+            }
+
+            req.on('aborted', () => {
+              if (!closed) {
+                closed = true;
+                clearTimers();
+                cleanup(false);
+              }
+            });
+            res.on('close', () => {
+              if (!closed) {
+                closed = true;
+                clearTimers();
+                cleanup(true);
+              }
+            });
+            return;
+          }
 
           res.writeHead(200, {
             ...SECURITY_HEADERS,

@@ -108,6 +108,10 @@ export class SignalingService {
     const room = this.rooms.get(roomId);
     if (!room) return;
     for (const peer of room.peers.values()) {
+      if (peer.pollDisconnectTimer) {
+        clearTimeout(peer.pollDisconnectTimer);
+        peer.pollDisconnectTimer = null;
+      }
       if (peer.subscriber) {
         peer.subscriber.close(GRPC_STATUS.OK, reason);
         peer.subscriber = null;
@@ -308,8 +312,13 @@ export class SignalingService {
     };
   }
 
-  subscribeSignals(req, authHeader, streamSink) {
+  subscribeSignals(req, authHeader, streamSink, { poll = false, pollDisconnectMs = 25_000 } = {}) {
     const { claims, room, peerRecord } = this._requireClaims(authHeader, req.roomId);
+
+    if (peerRecord.pollDisconnectTimer) {
+      clearTimeout(peerRecord.pollDisconnectTimer);
+      peerRecord.pollDisconnectTimer = null;
+    }
 
     if (peerRecord.subscriber) {
       peerRecord.subscriber.close(GRPC_STATUS.CANCELLED, 'Superseded by newer subscription');
@@ -323,11 +332,14 @@ export class SignalingService {
       streamSink.push(ev);
     }
 
-    return () => {
+    return (expectedPollCycle = false) => {
       if (peerRecord.subscriber === streamSink) {
         peerRecord.subscriber = null;
       }
-      if (this.rooms.has(room.roomId)) {
+      if (!this.rooms.has(room.roomId)) return;
+
+      const emitPeerLeft = () => {
+        if (!this.rooms.has(room.roomId)) return;
         this._deliverEvent(room, '', {
           roomId: room.roomId,
           fromPeerId: claims.peerId,
@@ -340,7 +352,20 @@ export class SignalingService {
           serverTimeUnix: Math.floor(Date.now() / 1000),
           senderIdentity: peerRecord.identity,
         });
+      };
+
+      if (poll && expectedPollCycle) {
+        peerRecord.pollDisconnectTimer = setTimeout(() => {
+          peerRecord.pollDisconnectTimer = null;
+          if (!peerRecord.subscriber) {
+            emitPeerLeft();
+          }
+        }, pollDisconnectMs);
+        peerRecord.pollDisconnectTimer.unref?.();
+        return;
       }
+
+      emitPeerLeft();
     };
   }
 
