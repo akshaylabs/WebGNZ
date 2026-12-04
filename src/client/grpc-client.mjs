@@ -5,14 +5,21 @@ import {
   GrpcFrameParser,
   decodeTrailers,
   encodeGrpcFrame,
-} from '/shared/grpc-web.mjs';
-import { decodeMessage, encodeMessage } from '/shared/proto.mjs';
+} from './shared/grpc-web.mjs';
+import { decodeMessage, encodeMessage } from './shared/proto.mjs';
 
-const SERVICE_PREFIX = '/webgnz.signaling.v1.SignalingService';
+const SERVICE_PATH = 'webgnz.signaling.v1.SignalingService';
 
 export class GrpcWebSignalingClient {
   constructor(baseUrl = '') {
     this.baseUrl = baseUrl;
+  }
+
+  endpoint(method) {
+    if (!this.baseUrl) {
+      return `${SERVICE_PATH}/${method}`;
+    }
+    return `${this.baseUrl.replace(/\/+$/, '')}/${SERVICE_PATH}/${method}`;
   }
 
   async unary(method, reqSchema, resSchema, reqObj, token = '') {
@@ -26,7 +33,7 @@ export class GrpcWebSignalingClient {
       headers.Authorization = `Bearer ${token}`;
     }
 
-    const res = await fetch(`${this.baseUrl}${SERVICE_PREFIX}/${method}`, {
+    const res = await fetch(this.endpoint(method), {
       method: 'POST',
       headers,
       body: frame,
@@ -87,7 +94,7 @@ export class GrpcWebSignalingClient {
 
   async subscribeSignals(roomId, token, { onEvent, onError, onClose, signal }) {
     const frame = encodeGrpcFrame(encodeMessage('SubscribeSignalsRequest', { roomId }), false);
-    const res = await fetch(`${this.baseUrl}${SERVICE_PREFIX}/SubscribeSignals`, {
+    const res = await fetch(this.endpoint('SubscribeSignals'), {
       method: 'POST',
       headers: {
         'Content-Type': GRPC_WEB_CONTENT_TYPE,

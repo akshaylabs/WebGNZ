@@ -1080,7 +1080,7 @@ async function startRoomEngine({ roomId, sessionToken, expiresAtUnix, iceServers
   els.inviteBox.classList.remove('hidden');
   els.activeRoomId.textContent = roomId;
 
-  const shareUrl = `${window.location.origin}/#room=${encodeURIComponent(roomId)}&secret=${encodeURIComponent(inviteSecret || '')}`;
+  const shareUrl = `${window.location.origin}${window.location.pathname}${window.location.search}#room=${encodeURIComponent(roomId)}&secret=${encodeURIComponent(inviteSecret || '')}`;
   els.shareUrlInput.value = shareUrl;
   els.btnRefreshIce.disabled = false;
   els.btnHeaderCopy.disabled = false;

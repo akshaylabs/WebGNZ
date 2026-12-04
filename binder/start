@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export HOST="${HOST:-127.0.0.1}"
+export PORT="${PORT:-8080}"
+if [ -z "${ZTA_TOKEN_SECRET:-}" ]; then
+  export ZTA_TOKEN_SECRET="$(node -e "process.stdout.write(require('crypto').randomBytes(24).toString('hex'))")"
+fi
+
+node src/server/index.mjs >/tmp/webgnz.log 2>&1 &
+
+for _ in $(seq 1 40); do
+  if node -e "fetch('http://127.0.0.1:' + process.env.PORT + '/healthz').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))" 2>/dev/null; then
+    break
+  fi
+  sleep 0.25
+done
+
+exec "$@"

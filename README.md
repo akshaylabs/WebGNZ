@@ -1,5 +1,7 @@
 # WebGNZ (GriWeNz)
 
+[![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/akshaylabs/WebGNZ/main?urlpath=proxy/8080/)
+
 **Zero-Trust P2P file-sharing web app** built with **WebRTC**, **gRPC-Web (Proto3)**, **STUN/TURN NAT traversal**, and **defense-in-depth Zero-Trust security** — with **zero runtime npm dependencies** (`Node.js >= 20` + native browser `WebCrypto` / `WebRTC`).
 
 ## Architecture
@@ -28,6 +30,16 @@ node src/server/index.mjs
 ```
 
 Open `http://127.0.0.1:8080` in two browser tabs (or two devices on the network if `HOST=0.0.0.0`), create a room in Tab 1, open the copied invite link in Tab 2, verify the matching SAS code on both sides, and transfer files directly peer-to-peer.
+
+### Launch on MyBinder
+
+Launch an interactive cloud session directly from GitHub via [MyBinder](https://mybinder.org/v2/gh/akshaylabs/WebGNZ/main?urlpath=proxy/8080/):
+
+```text
+https://mybinder.org/v2/gh/akshaylabs/WebGNZ/main?urlpath=proxy/8080/
+```
+
+> **Note on Binder sessions:** Every visit to the launch URL above starts an isolated container with its own in-memory signaling server. To pair with a friend, first launch a Binder session, create a room, and share the **copied invite link** shown inside that running app (it preserves your live `/proxy/8080/` URL and session `?token=...`) rather than the generic `mybinder.org/v2/...` launch URL.
 
 ### Run Tests
 
