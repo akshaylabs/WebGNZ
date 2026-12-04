@@ -80,6 +80,7 @@ export class WebGnzPeerEngine {
     this.polite = false;
     this.statsTimer = null;
     this.streamAbort = new AbortController();
+    this._sendQueue = Promise.resolve();
 
     this.outgoingTransfers = new Map();
     this.incomingTransfers = new Map();
@@ -99,31 +100,37 @@ export class WebGnzPeerEngine {
     }
   }
 
-  async _sendSignedSignal(targetPeerId, signalType, payloadObj) {
-    this.seq += 1;
-    const nonce = randomHex(12);
-    const payloadJson = JSON.stringify(payloadObj);
-    const signatureB64 = await signSignal(this.keys.identityPrivateKey, {
-      roomId: this.roomId,
-      fromPeerId: this.keys.identity.peerId,
-      targetPeerId: targetPeerId || '',
-      signalType,
-      seq: this.seq,
-      nonce,
-      payloadJson,
-    });
-    await this.grpc.sendSignal(
-      {
+  _sendSignedSignal(targetPeerId, signalType, payloadObj) {
+    const task = async () => {
+      this.seq += 1;
+      const seq = this.seq;
+      const nonce = randomHex(12);
+      const payloadJson = JSON.stringify(payloadObj);
+      const signatureB64 = await signSignal(this.keys.identityPrivateKey, {
         roomId: this.roomId,
+        fromPeerId: this.keys.identity.peerId,
         targetPeerId: targetPeerId || '',
         signalType,
-        payloadJson,
-        signatureB64,
-        seq: this.seq,
+        seq,
         nonce,
-      },
-      this.sessionToken
-    );
+        payloadJson,
+      });
+      await this.grpc.sendSignal(
+        {
+          roomId: this.roomId,
+          targetPeerId: targetPeerId || '',
+          signalType,
+          payloadJson,
+          signatureB64,
+          seq,
+          nonce,
+        },
+        this.sessionToken
+      );
+    };
+    const result = this._sendQueue.then(task, task);
+    this._sendQueue = result.catch(() => {});
+    return result;
   }
 
   async _bindRemotePeer(peerIdentity, isJoiner) {

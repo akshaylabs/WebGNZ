@@ -366,4 +366,49 @@ test('Proxy-safe long-poll SubscribeSignals mode delivers buffered and live even
   assert.equal(liveBatch.events.length, 1);
   assert.equal(liveBatch.events[0].signalType, 'peer_joined');
   assert.equal(liveBatch.events[0].fromPeerId, bob.identity.peerId);
+
+  // 4. Concurrent SendSignal calls must never let peerRecord.lastSeq regress or deliver out of order
+  const aliceEvents = [];
+  const signCandidate = async (seq) => {
+    const payloadJson = JSON.stringify({ seq });
+    const nonce = `n-${seq}`;
+    const signingInput = buildSignalSigningInput({
+      roomId,
+      fromPeerId: bob.identity.peerId,
+      targetPeerId: alice.identity.peerId,
+      signalType: 'ice_candidate',
+      seq,
+      nonce,
+      payloadJson,
+    });
+    const sigBuf = await subtle.sign(
+      { name: 'ECDSA', hash: 'SHA-256' },
+      bob.privateKey,
+      textEncoder.encode(signingInput)
+    );
+    return {
+      roomId,
+      targetPeerId: alice.identity.peerId,
+      signalType: 'ice_candidate',
+      payloadJson,
+      signatureB64: Buffer.from(sigBuf).toString('base64'),
+      seq,
+      nonce,
+    };
+  };
+
+  const [req1, req2] = await Promise.all([signCandidate(1), signCandidate(2)]);
+  await Promise.all([
+    grpcUnary(baseUrl, 'SendSignal', 'SendSignalRequest', 'SendSignalResponse', req1, bobJoin.body.sessionToken),
+    grpcUnary(baseUrl, 'SendSignal', 'SendSignalRequest', 'SendSignalResponse', req2, bobJoin.body.sessionToken),
+  ]);
+
+  const batch = await pollOnce(createRes.body.sessionToken, 50);
+  aliceEvents.push(...batch.events);
+  for (let i = 1; i < aliceEvents.length; i++) {
+    assert.ok(
+      aliceEvents[i].seq > aliceEvents[i - 1].seq,
+      `Expected monotonic seq delivery, got ${aliceEvents[i - 1].seq} then ${aliceEvents[i].seq}`
+    );
+  }
 });

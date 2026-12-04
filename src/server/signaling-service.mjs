@@ -289,6 +289,12 @@ export class SignalingService {
         'Zero-Trust ECDSA signal signature verification failed'
       );
     }
+    if (req.seq <= peerRecord.lastSeq) {
+      throw new GrpcError(
+        GRPC_STATUS.FAILED_PRECONDITION,
+        `Replay/stale sequence rejected (got ${req.seq}, expected > ${peerRecord.lastSeq})`
+      );
+    }
 
     peerRecord.lastSeq = req.seq;
     const now = Math.floor(Date.now() / 1000);
