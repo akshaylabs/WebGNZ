@@ -1,0 +1,13 @@
+# Dependencies & environment secrets
+node_modules/
+.env
+.env.*
+
+# Design reference inspiration snapshots
+reference/
+
+# Logs & OS junk
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

@@ -1,0 +1,107 @@
+syntax = "proto3";
+
+package webgnz.signaling.v1;
+
+// SignalingService handles Zero-Trust room capability issuance,
+// ephemeral TURN credential minting, and signed WebRTC signal relay
+// over gRPC-Web (unary + server-streaming).
+service SignalingService {
+  rpc CreateRoom(CreateRoomRequest) returns (CreateRoomResponse);
+  rpc JoinRoom(JoinRoomRequest) returns (JoinRoomResponse);
+  rpc SendSignal(SendSignalRequest) returns (SendSignalResponse);
+  rpc SubscribeSignals(SubscribeSignalsRequest) returns (stream SignalEvent);
+  rpc RefreshIceCredentials(RefreshIceCredentialsRequest) returns (RefreshIceCredentialsResponse);
+  rpc CloseRoom(CloseRoomRequest) returns (CloseRoomResponse);
+}
+
+message IceServer {
+  repeated string urls = 1;
+  string username = 2;
+  string credential = 3;
+}
+
+message PeerIdentity {
+  string peer_id = 1;
+  string display_name = 2;
+  string identity_pubkey_jwk = 3;
+  string ecdh_pubkey_jwk = 4;
+  string fingerprint_sha256 = 5;
+}
+
+message CreateRoomRequest {
+  PeerIdentity peer = 1;
+  string room_policy_hash = 2;
+  int32 ttl_seconds = 3;
+}
+
+message CreateRoomResponse {
+  string room_id = 1;
+  string peer_id = 2;
+  string session_token = 3;
+  int64 expires_at_unix = 4;
+  repeated IceServer ice_servers = 5;
+}
+
+message JoinRoomRequest {
+  string room_id = 1;
+  string invite_verifier = 2;
+  PeerIdentity peer = 3;
+}
+
+message JoinRoomResponse {
+  string room_id = 1;
+  string peer_id = 2;
+  string session_token = 3;
+  int64 expires_at_unix = 4;
+  repeated IceServer ice_servers = 5;
+  repeated PeerIdentity existing_peers = 6;
+}
+
+message SendSignalRequest {
+  string room_id = 1;
+  string target_peer_id = 2;
+  string signal_type = 3; // "peer_joined", "offer", "answer", "ice_candidate", "zta_attest", "peer_left"
+  string payload_json = 4;
+  string signature_b64 = 5;
+  int64 seq = 6;
+  string nonce = 7;
+}
+
+message SendSignalResponse {
+  bool accepted = 1;
+  int64 server_time_unix = 2;
+}
+
+message SubscribeSignalsRequest {
+  string room_id = 1;
+}
+
+message SignalEvent {
+  string room_id = 1;
+  string from_peer_id = 2;
+  string target_peer_id = 3;
+  string signal_type = 4;
+  string payload_json = 5;
+  string signature_b64 = 6;
+  int64 seq = 7;
+  string nonce = 8;
+  int64 server_time_unix = 9;
+  PeerIdentity sender_identity = 10;
+}
+
+message RefreshIceCredentialsRequest {
+  string room_id = 1;
+}
+
+message RefreshIceCredentialsResponse {
+  repeated IceServer ice_servers = 1;
+  int64 expires_at_unix = 2;
+}
+
+message CloseRoomRequest {
+  string room_id = 1;
+}
+
+message CloseRoomResponse {
+  bool closed = 1;
+}

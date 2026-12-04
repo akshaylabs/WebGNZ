@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="16" y1="2" x2="16" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fbc24c" />
+      <stop offset="100%" stop-color="#ea7c10" />
+    </linearGradient>
+    <radialGradient id="topGlow" cx="30%" cy="12%" r="65%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="rim" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92" />
+      <stop offset="52%" stop-color="#fde68a" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#fb923c" stop-opacity="0.72" />
+    </linearGradient>
+    <linearGradient id="bridge" x1="7" y1="20" x2="25" y2="12" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#fffbeb" />
+    </linearGradient>
+  </defs>
+  <rect x="1.5" y="1.5" width="29" height="29" rx="9" fill="url(#bg)" />
+  <rect x="1.5" y="1.5" width="29" height="29" rx="9" fill="url(#topGlow)" />
+  <rect x="2.1" y="2.1" width="27.8" height="27.8" rx="8.4" stroke="url(#rim)" stroke-width="1.2" />
+  <path d="M8.5 20L13.5 11.2L18.5 20.8L23.5 12" stroke="#ffffff" stroke-opacity="0.28" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M8.5 20L13.5 11.2L18.5 20.8L23.5 12" stroke="url(#bridge)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="8.5" cy="20" r="2.6" fill="#ffffff" />
+  <circle cx="23.5" cy="12" r="2.6" fill="#fef3c7" />
+</svg>

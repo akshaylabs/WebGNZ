@@ -1,0 +1,14 @@
+{
+  "name": "webgnz",
+  "version": "0.1.0",
+  "description": "WebGNZ (GriWeNz) - Zero-Trust P2P file sharing over WebRTC, gRPC-Web signaling, and STUN/TURN NAT traversal with zero runtime dependencies.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server/index.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "MIT"
+}

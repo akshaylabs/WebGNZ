@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebGNZ — Private Peer-to-Peer File Sharing</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="showcase-canvas">
+    <div class="app-frame">
+      <!-- Top Bar (Zentra Reference Layout) -->
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-badge" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+              <defs>
+                <linearGradient id="brandWaveGrad" x1="4" y1="16" x2="20" y2="8" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#ffffff" />
+                  <stop offset="100%" stop-color="#fffbeb" />
+                </linearGradient>
+              </defs>
+              <path d="M5.5 15.25L9.75 8L14.25 16L18.5 8.75" stroke="#ffffff" stroke-opacity="0.28" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M5.5 15.25L9.75 8L14.25 16L18.5 8.75" stroke="url(#brandWaveGrad)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="5.5" cy="15.25" r="2.15" fill="#ffffff" />
+              <circle cx="18.5" cy="8.75" r="2.15" fill="#fef3c7" />
+            </svg>
+          </div>
+          <span class="brand-wordmark">webgnz</span>
+        </div>
+
+        <nav class="top-nav" aria-label="Workspace sections">
+          <button type="button" class="nav-pill active" data-view="all">Overview</button>
+          <button type="button" class="nav-pill" data-view="transfers">Transfers</button>
+          <button type="button" class="nav-pill" data-view="network">Network</button>
+          <button type="button" class="nav-pill" data-view="audit">Activity</button>
+        </nav>
+
+        <div class="topbar-right">
+          <button type="button" class="icon-circle" id="btn-top-activity" title="View Activity Log" aria-label="View Activity Log">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+            <span class="bell-dot" id="activity-dot" aria-hidden="true"></span>
+          </button>
+          <div class="avatar-chip" id="local-identity-pill" title="Your session identity">
+            <span class="avatar-ring" aria-hidden="true">
+              <span class="avatar-inner">A</span>
+            </span>
+            <span id="local-fp">Peer-Alpha</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Context Header -->
+      <div class="context-header">
+        <div class="context-left">
+          <h1 id="page-title">Overview</h1>
+          <button type="button" class="circle-icon-btn" id="btn-header-copy" title="Copy invite link" disabled aria-label="Copy invite link">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="toolbar-pills" role="status" aria-live="polite">
+          <div class="toolbar-cluster">
+            <span class="toolbar-pill tabular" id="room-status-badge">Offline</span>
+            <span class="toolbar-pill tabular">Expires <strong id="room-ttl">—</strong></span>
+          </div>
+          <span class="toolbar-pill guidance-pill" id="guidance-banner">
+            <span class="guidance-dot" aria-hidden="true"></span>
+            <span id="guidance-text">Create or join a room</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Bento Grid -->
+      <main class="bento-grid">
+        <!-- Tier 1 Left: Connection Funnel (Payments Style) -->
+        <section class="bento-card hero-card" id="section-overview" aria-labelledby="heading-room">
+          <div class="card-head">
+            <h2 id="heading-room">Connection</h2>
+            <div class="card-head-actions">
+              <span class="status-pill" id="zta-status-badge">Not paired</span>
+            </div>
+          </div>
+
+          <div class="funnel-stage-wrap">
+            <!-- Dynamic Stage Headers (Live Readiness & Link Telemetry) -->
+            <div class="funnel-headers" aria-label="Connection pipeline">
+              <div class="funnel-head-cell done" id="step-identity">
+                <div class="stage-meta-row">
+                  <span class="stage-name">Session Keys</span>
+                  <span class="stage-chip tabular" id="pct-identity">P-256</span>
+                </div>
+                <strong class="stage-stat" id="stat-identity">Local</strong>
+              </div>
+              <div class="funnel-head-cell active" id="step-room">
+                <div class="stage-meta-row">
+                  <span class="stage-name">Private Room</span>
+                  <span class="stage-chip tabular" id="pct-room">0/2</span>
+                </div>
+                <strong class="stage-stat" id="stat-room">Open</strong>
+              </div>
+              <div class="funnel-head-cell" id="step-trust">
+                <div class="stage-meta-row">
+                  <span class="stage-name">Peer Match</span>
+                  <span class="stage-chip tabular" id="pct-verify">Idle</span>
+                </div>
+                <strong class="stage-stat" id="stat-verify">Waiting</strong>
+              </div>
+              <div class="funnel-head-cell" id="step-transfer">
+                <div class="stage-meta-row">
+                  <span class="stage-name">Direct Tunnel</span>
+                  <span class="stage-chip tabular" id="pct-tunnel">Gate</span>
+                </div>
+                <strong class="stage-stat" id="stat-tunnel">Locked</strong>
+              </div>
+            </div>
+
+            <!-- Rhythmic Ascending Readiness Chart (Dynamic Milestones -> 100% Apex) -->
+            <div class="funnel-svg-wrap">
+              <svg class="funnel-svg" viewBox="0 0 760 210" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <!-- Diagonal white stripe pattern (bottom-left to top-right /) -->
+                  <pattern id="diagStripes" width="6.5" height="6.5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <line x1="0" y1="0" x2="0" y2="6.5" stroke="rgba(255,255,255,0.74)" stroke-width="1.5" />
+                  </pattern>
+                  <pattern id="diagStripesMuted" width="6.5" height="6.5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <line x1="0" y1="0" x2="0" y2="6.5" stroke="rgba(255,255,255,0.86)" stroke-width="1.4" />
+                  </pattern>
+
+                  <!-- Continuous userSpaceOnUse fade field across all stages and bridges -->
+                  <linearGradient id="blueFade" gradientUnits="userSpaceOnUse" x1="0" y1="18" x2="0" y2="210">
+                    <stop offset="0%" stop-color="#1155ff" />
+                    <stop offset="48%" stop-color="#4e8bff" stop-opacity="0.72" />
+                    <stop offset="92%" stop-color="#e8f0ff" stop-opacity="0.12" />
+                    <stop offset="100%" stop-color="#f6f9ff" stop-opacity="0.02" />
+                  </linearGradient>
+
+                  <!-- Diagonal misty glass gradient for unstriped bridges -->
+                  <linearGradient id="bridgeSoftFade" gradientUnits="userSpaceOnUse" x1="0" y1="18" x2="0" y2="210">
+                    <stop offset="0%" stop-color="#4b89ff" stop-opacity="0.32" />
+                    <stop offset="55%" stop-color="#a8c9ff" stop-opacity="0.16" />
+                    <stop offset="100%" stop-color="#ffffff" stop-opacity="0.02" />
+                  </linearGradient>
+
+                  <linearGradient id="mutedFade" gradientUnits="userSpaceOnUse" x1="0" y1="18" x2="0" y2="210">
+                    <stop offset="0%" stop-color="#d2d6de" stop-opacity="0.78" />
+                    <stop offset="68%" stop-color="#e7eaef" stop-opacity="0.36" />
+                    <stop offset="100%" stop-color="#fafafa" stop-opacity="0.02" />
+                  </linearGradient>
+
+                  <linearGradient id="bridgeMutedFade" gradientUnits="userSpaceOnUse" x1="0" y1="18" x2="0" y2="210">
+                    <stop offset="0%" stop-color="#cbd2dc" stop-opacity="0.26" />
+                    <stop offset="70%" stop-color="#e7eaef" stop-opacity="0.1" />
+                    <stop offset="100%" stop-color="#ffffff" stop-opacity="0.01" />
+                  </linearGradient>
+
+                  <!-- Luminous Liquid Glass active bar (bright specular crown + glowing cobalt body) -->
+                  <linearGradient id="activeGloss" gradientUnits="userSpaceOnUse" x1="0" y1="18" x2="0" y2="210">
+                    <stop offset="0%" stop-color="#5d9aff" />
+                    <stop offset="18%" stop-color="#2266ff" />
+                    <stop offset="68%" stop-color="#0f49ee" />
+                    <stop offset="100%" stop-color="#0735b8" stop-opacity="0.92" />
+                  </linearGradient>
+
+                  <!-- Soft column wash behind active and filled stages (luminous ice-blue crystal aura) -->
+                  <linearGradient id="colWash" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#edf4ff" stop-opacity="0.08" />
+                    <stop offset="46%" stop-color="#c4ddff" stop-opacity="0.52" />
+                    <stop offset="86%" stop-color="#96c3ff" stop-opacity="0.78" />
+                    <stop offset="100%" stop-color="#bad8ff" stop-opacity="0.52" />
+                  </linearGradient>
+
+                  <linearGradient id="doneColWash" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#edf4ff" stop-opacity="0.05" />
+                    <stop offset="46%" stop-color="#c4ddff" stop-opacity="0.34" />
+                    <stop offset="86%" stop-color="#96c3ff" stop-opacity="0.54" />
+                    <stop offset="100%" stop-color="#bad8ff" stop-opacity="0.36" />
+                  </linearGradient>
+
+                  <!-- Top glass specular edge crown for completed & active bars -->
+                  <linearGradient id="stageCrownGlow" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.5" />
+                    <stop offset="30%" stop-color="#ffffff" stop-opacity="1" />
+                    <stop offset="72%" stop-color="#eef5ff" stop-opacity="0.95" />
+                    <stop offset="100%" stop-color="#ffffff" stop-opacity="0.45" />
+                  </linearGradient>
+
+                  <!-- Floating 3D Liquid Glass pill cap gradient + specular rim + radiant caustic -->
+                  <linearGradient id="capGloss" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#ffffff" />
+                    <stop offset="30%" stop-color="#a8ceff" />
+                    <stop offset="74%" stop-color="#2268ff" />
+                    <stop offset="100%" stop-color="#0f42d4" />
+                  </linearGradient>
+
+                  <linearGradient id="capRim" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="rgba(255,255,255,0.98)" />
+                    <stop offset="46%" stop-color="rgba(210,238,255,0.88)" />
+                    <stop offset="76%" stop-color="rgba(236,226,255,0.78)" />
+                    <stop offset="100%" stop-color="rgba(255,255,255,0.95)" />
+                  </linearGradient>
+
+                  <filter id="capShadow" x="-45%" y="-100%" width="190%" height="340%">
+                    <feDropShadow dx="0" dy="2.5" stdDeviation="3.4" flood-color="#1055ff" flood-opacity="0.52" />
+                  </filter>
+                </defs>
+
+                <!-- Y-axis scale ticks -->
+                <text x="2" y="22" fill="#a8aeb8" font-size="10" font-family="inherit">100%</text>
+                <text x="2" y="61" fill="#a8aeb8" font-size="10" font-family="inherit">75%</text>
+                <text x="2" y="100" fill="#a8aeb8" font-size="10" font-family="inherit">50%</text>
+                <text x="2" y="139" fill="#a8aeb8" font-size="10" font-family="inherit">25%</text>
+
+                <!-- Etched glass vertical column dividers on quarters -->
+                <line x1="190" y1="0" x2="190" y2="210" stroke="rgba(15,23,42,0.05)" stroke-width="1" />
+                <line x1="191" y1="0" x2="191" y2="210" stroke="rgba(255,255,255,0.88)" stroke-width="1" />
+                <line x1="380" y1="0" x2="380" y2="210" stroke="rgba(15,23,42,0.05)" stroke-width="1" />
+                <line x1="381" y1="0" x2="381" y2="210" stroke="rgba(255,255,255,0.88)" stroke-width="1" />
+                <line x1="570" y1="0" x2="570" y2="210" stroke="rgba(15,23,42,0.05)" stroke-width="1" />
+                <line x1="571" y1="0" x2="571" y2="210" stroke="rgba(255,255,255,0.88)" stroke-width="1" />
+
+                <!-- Per-column vertical light environments (fill smoothly as each bar fills) -->
+                <rect id="svg-col-wash-1" class="svg-col-wash" x="0" y="0" width="190" height="210" fill="url(#doneColWash)" opacity="0.72" />
+                <rect id="svg-col-wash-2" class="svg-col-wash" x="190" y="0" width="190" height="210" fill="url(#colWash)" opacity="1" />
+                <rect id="svg-col-wash-3" class="svg-col-wash" x="380" y="0" width="190" height="210" fill="url(#doneColWash)" opacity="0" />
+                <rect id="svg-col-wash-4" class="svg-col-wash" x="570" y="0" width="190" height="210" fill="url(#doneColWash)" opacity="0" />
+
+                <!-- Stage 1 Bar (x: 34..182, initial 42% => y=108.5) -->
+                <g id="svg-stage-1" class="svg-stage is-done">
+                  <rect class="stage-fill" x="34" y="108.5" width="148" height="101.5" fill="url(#blueFade)" />
+                  <rect class="stage-stripes" x="34" y="108.5" width="148" height="101.5" fill="url(#diagStripes)" />
+                  <rect class="stage-crown" x="34" y="108.5" width="148" height="2" fill="url(#stageCrownGlow)" />
+                  <rect class="stage-cap" x="93" y="98" width="30" height="5" rx="2.5" fill="url(#capGloss)" stroke="url(#capRim)" stroke-width="0.6" filter="url(#capShadow)" />
+                </g>
+
+                <!-- Dynamic Bridge 1 -> 2 (x: 182..198) -->
+                <g id="svg-bridge-1" class="svg-bridge is-done">
+                  <polygon class="bridge-fill" points="182,108.5 198,130.3 198,210 182,210" fill="url(#bridgeSoftFade)" />
+                </g>
+
+                <!-- Stage 2 Bar (x: 198..372, initial 28% => y=130.3) -->
+                <g id="svg-stage-2" class="svg-stage is-active">
+                  <rect class="stage-fill" x="198" y="130.3" width="174" height="79.7" fill="url(#activeGloss)" />
+                  <rect class="stage-stripes" x="198" y="130.3" width="174" height="79.7" fill="url(#diagStripes)" opacity="0" />
+                  <rect class="stage-crown" x="198" y="130.3" width="174" height="2" fill="url(#stageCrownGlow)" />
+                  <rect class="stage-cap" x="270" y="119.8" width="30" height="5" rx="2.5" fill="url(#capGloss)" stroke="url(#capRim)" stroke-width="0.6" filter="url(#capShadow)" />
+                </g>
+
+                <!-- Dynamic Bridge 2 -> 3 (x: 372..388) -->
+                <g id="svg-bridge-2" class="svg-bridge">
+                  <polygon class="bridge-fill" points="372,130.3 388,139.7 388,210 372,210" fill="url(#bridgeMutedFade)" />
+                </g>
+
+                <!-- Stage 3 Bar (x: 388..562, initial 22% => y=139.7) -->
+                <g id="svg-stage-3" class="svg-stage">
+                  <rect class="stage-fill" x="388" y="139.7" width="174" height="70.3" fill="url(#mutedFade)" />
+                  <rect class="stage-stripes" x="388" y="139.7" width="174" height="70.3" fill="url(#diagStripesMuted)" />
+                  <rect class="stage-crown" x="388" y="139.7" width="174" height="2" fill="url(#stageCrownGlow)" opacity="0.25" />
+                  <rect class="stage-cap" x="460" y="129.2" width="30" height="5" rx="2.5" fill="#d1d5db" />
+                </g>
+
+                <!-- Dynamic Bridge 3 -> 4 (x: 562..578) -->
+                <g id="svg-bridge-3" class="svg-bridge">
+                  <polygon class="bridge-fill" points="562,139.7 578,145.9 578,210 562,210" fill="url(#bridgeMutedFade)" />
+                </g>
+
+                <!-- Stage 4 Bar (x: 578..754, initial 18% => y=145.9) -->
+                <g id="svg-stage-4" class="svg-stage">
+                  <rect class="stage-fill" x="578" y="145.9" width="176" height="64.1" fill="url(#mutedFade)" />
+                  <rect class="stage-stripes" x="578" y="145.9" width="176" height="64.1" fill="url(#diagStripesMuted)" />
+                  <rect class="stage-crown" x="578" y="145.9" width="176" height="2" fill="url(#stageCrownGlow)" opacity="0.25" />
+                  <rect class="stage-cap" x="651" y="135.4" width="30" height="5" rx="2.5" fill="#d1d5db" />
+                </g>
+              </svg>
+            </div>
+
+            <!-- Frosted Liquid Glass Bottom Drawer -->
+            <div class="ice-drawer">
+              <div class="ice-bloom" aria-hidden="true"></div>
+              <div id="lobby-view" class="drawer-inner">
+                <div class="drawer-top">
+                  <div class="drawer-title">
+                    <span class="spark-icon" aria-hidden="true">✦</span>
+                    <span>Start a private room or join with an invite</span>
+                  </div>
+                  <div class="segmented" role="tablist" aria-label="Room mode">
+                    <button type="button" class="seg-btn active" id="tab-create" role="tab" aria-selected="true">Create</button>
+                    <button type="button" class="seg-btn" id="tab-join" role="tab" aria-selected="false">Join</button>
+                  </div>
+                </div>
+
+                <div class="drawer-white-bar">
+                  <input id="display-name" class="alias-input" type="text" maxlength="40" value="Peer-Alpha" placeholder="Your name" aria-label="Your name" />
+
+                  <div id="panel-create" class="inline-action-group" role="tabpanel">
+                    <span class="inline-prompt">Create a link for <span class="amber-token">/private-room</span></span>
+                    <button id="btn-create-room" class="btn dark-pill">Create Room</button>
+                  </div>
+
+                  <div id="panel-join" class="inline-join-group hidden" role="tabpanel">
+                    <input id="join-room-id" type="text" placeholder="Room code" autocomplete="off" />
+                    <input id="join-secret" type="password" placeholder="Passcode" autocomplete="off" />
+                    <button id="btn-join-room" class="btn dark-pill">Join Room</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="invite-box hidden drawer-inner" id="invite-box">
+                <div class="drawer-top">
+                  <div class="drawer-title">
+                    <span class="spark-icon" aria-hidden="true">✦</span>
+                    <span>Invite link ready · Share privately with your peer</span>
+                  </div>
+                  <div class="actions-row">
+                    <button id="btn-copy-room" class="btn ghost-pill tiny">Copy Code</button>
+                    <button id="btn-leave-room" class="btn danger-pill tiny">Leave</button>
+                  </div>
+                </div>
+
+                <div class="drawer-white-bar">
+                  <div class="invite-copy-sentence">
+                    <span>Invite link for</span>
+                    <span class="amber-token" id="active-room-id"></span>
+                    <span class="invite-sub-note">ready to share</span>
+                  </div>
+                  <input id="share-url-input" class="sr-only" type="text" readonly aria-label="Shareable invite link" />
+                  <button id="btn-copy-link" class="btn dark-pill">Copy Invite Link</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tier 1 Right: Network (Gross Volume Style) -->
+        <section class="bento-card nat-card" id="section-network" aria-labelledby="heading-nat">
+          <div class="card-head">
+            <h2 id="heading-nat">Network</h2>
+            <button id="btn-refresh-ice" class="circle-action-pill" disabled title="Refresh connection route">↻</button>
+          </div>
+
+          <div class="kpi-hero-row">
+            <div class="kpi-big tabular" id="nat-rtt">—</div>
+            <span class="delta-pill" id="nat-route"><span class="delta-tri" aria-hidden="true">▲</span> <span id="nat-route-text">Idle</span></span>
+          </div>
+          <div class="hairline-sep"></div>
+          <p class="kpi-sub">Status: <strong id="nat-state">Waiting</strong></p>
+
+          <div class="hatched-metrics">
+            <div class="metric-row">
+              <div class="metric-label">
+                <span>Local Path</span>
+                <strong class="metric-val" id="nat-local">—</strong>
+              </div>
+              <div class="hatched-track">
+                <div class="hatched-fill green" id="bar-local-ice"></div>
+              </div>
+            </div>
+
+            <div class="metric-row">
+              <div class="metric-label">
+                <span>Peer Path</span>
+                <strong class="metric-val" id="nat-remote">—</strong>
+              </div>
+              <div class="hatched-track">
+                <div class="hatched-fill blue" id="bar-remote-ice"></div>
+              </div>
+            </div>
+
+            <div class="metric-row">
+              <div class="metric-label">
+                <span>Encryption</span>
+                <strong class="metric-val">End-to-End</strong>
+              </div>
+              <div class="hatched-track">
+                <div class="hatched-fill pink" id="bar-crypto-layer"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tier 2: Exact Zentra 3-Column Bento Row -->
+        <div class="tier2-grid">
+          <!-- Col 1: File Transfers (Vault Chamber + Clean Queue Management) -->
+          <section class="bento-card transfer-card" id="section-transfers" aria-labelledby="heading-transfer">
+            <div class="card-head">
+              <h2 id="heading-transfer">Transfers</h2>
+              <div class="card-head-actions">
+                <button type="button" id="btn-clear-transfers" class="btn ghost-pill tiny hidden" title="Clear finished transfers">Clear</button>
+                <span class="status-pill" id="dc-status-badge">Locked</span>
+              </div>
+            </div>
+
+            <div class="dropzone disabled" id="dropzone" tabindex="0" role="button" aria-label="Drop files or press Enter to select files">
+              <input id="file-input" type="file" multiple disabled aria-hidden="true" tabindex="-1" />
+
+              <div class="vault-orbit" aria-hidden="true"></div>
+
+              <div class="drop-center">
+                <div class="vault-stack" aria-hidden="true">
+                  <div class="vault-sheet left">
+                    <span></span><span></span><span></span>
+                  </div>
+                  <div class="vault-sheet right">
+                    <span></span><span></span>
+                  </div>
+                  <div class="vault-sheet center">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="url(#vaultArrowGrad)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                      <defs>
+                        <linearGradient id="vaultArrowGrad" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0%" stop-color="#ec4899" />
+                          <stop offset="100%" stop-color="#2563eb" />
+                        </linearGradient>
+                      </defs>
+                      <path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z"/>
+                      <polyline points="14 2 14 7 19 7"/>
+                      <line x1="12" y1="17.5" x2="12" y2="11"/>
+                      <polyline points="9.2 13.8 12 11 14.8 13.8"/>
+                    </svg>
+                    <span class="vault-seal">
+                      <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="4" y="11" width="16" height="10" rx="2.5"/>
+                        <path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>
+                      </svg>
+                    </span>
+                  </div>
+                </div>
+                <div class="drop-copy">
+                  <p class="drop-title">Drop files to send</p>
+                  <p class="drop-sub" id="drop-hint">Confirm code to unlock</p>
+                </div>
+              </div>
+
+              <div class="vault-spec-bar" aria-hidden="true">
+                <span class="spec-pill">
+                  <span class="lane-dot"></span>
+                  <span>You</span>
+                  <span class="spec-arrow">→</span>
+                  <span class="lane-dot peer"></span>
+                  <span>Peer</span>
+                </span>
+                <span class="spec-pill muted-spec">AES-256-GCM</span>
+              </div>
+            </div>
+
+            <div class="transfers-list" id="transfers-list" aria-live="polite"></div>
+          </section>
+
+          <!-- Col 2: Stacked KPI Cards (Live Transfer Waveforms & Security Layers) -->
+          <div class="stacked-col" id="section-stats">
+            <section class="bento-card mini-kpi-card" aria-label="Shared files">
+              <div class="card-head">
+                <h2>Shared</h2>
+                <button type="button" id="btn-stats-transfers" class="circle-mini-dots" title="Open Transfers view">···</button>
+              </div>
+              <div class="mini-kpi-body">
+                <div class="mini-num tabular" id="stat-files-count">0</div>
+                <div class="dot-matrix-wrap">
+                  <span class="float-chip" id="stat-shared-chip">Path: <strong id="stat-shared-path">Standby</strong></span>
+                  <div class="dot-matrix green" id="dot-matrix-shared" aria-hidden="true">
+                    <span><i></i></span>
+                    <span><i></i></span>
+                    <span><i></i><i></i></span>
+                    <span><i></i></span>
+                    <span class="lit"><i></i><i></i></span>
+                    <span class="peak"><i></i><i></i><i></i></span>
+                    <span class="lit"><i></i><i></i></span>
+                    <span><i></i></span>
+                    <span><i></i><i></i></span>
+                    <span><i></i></span>
+                  </div>
+                </div>
+                <div class="mini-delta">
+                  <span class="muted" id="stat-shared-label">volume</span>
+                  <strong class="tabular" id="stat-bytes-total">0 B</strong>
+                </div>
+              </div>
+            </section>
+
+            <section class="bento-card mini-kpi-card" aria-label="Peer trust status">
+              <div class="card-head">
+                <h2>Security</h2>
+                <button type="button" id="btn-stats-security" class="circle-mini-dots" title="Filter Activity log by Security">···</button>
+              </div>
+              <div class="mini-kpi-body">
+                <div class="mini-num tabular" id="stat-verified-count">0</div>
+                <div class="dot-matrix-wrap">
+                  <span class="float-chip" id="stat-security-chip">Mode: <strong id="stat-security-mode">Local</strong></span>
+                  <div class="dot-matrix blue" id="dot-matrix-security" aria-hidden="true">
+                    <span><i></i></span>
+                    <span class="lit"><i></i></span>
+                    <span class="peak"><i></i><i></i></span>
+                    <span class="lit"><i></i></span>
+                    <span><i></i><i></i></span>
+                    <span><i></i><i></i></span>
+                    <span><i></i><i></i></span>
+                    <span><i></i></span>
+                    <span><i></i></span>
+                    <span><i></i></span>
+                  </div>
+                </div>
+                <div class="mini-delta">
+                  <span class="muted">protection</span>
+                  <strong id="stat-protection-state">Standby</strong>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Col 3: Rich Tactile Grainy Aurora + Pure Liquid Glass Verification Card -->
+          <section class="bento-card mesh-card" id="sas-card" aria-labelledby="heading-zta">
+            <div class="mesh-noise" aria-hidden="true"></div>
+            <div class="mesh-grain-sparkle" aria-hidden="true"></div>
+
+            <div class="mesh-head">
+              <span class="frosted-pill" id="heading-zta">Verify Peer</span>
+              <span class="mesh-lock-glyph" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="11" width="16" height="10" rx="3"/>
+                  <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+                </svg>
+              </span>
+            </div>
+
+            <div id="zta-empty" class="mesh-empty">
+              <div class="mesh-big">Waiting</div>
+              <p class="mesh-lead">No peer connected yet</p>
+              <p class="mesh-copy">
+                Share your invite link. A 6-digit match code appears here once your peer joins.
+              </p>
+            </div>
+
+            <div id="zta-peer-details" class="mesh-body hidden">
+              <div class="mesh-peer-meta">
+                <span class="mesh-peer-name" id="remote-name"></span>
+                <span class="mesh-fp" id="remote-fp"></span>
+              </div>
+
+              <div class="sas-digits tabular" id="sas-digits">------</div>
+
+              <p class="mesh-copy">
+                Confirm this 6-digit code matches your peer's screen.
+              </p>
+
+              <div class="actions-row">
+                <button id="btn-trust-peer" class="btn frosted-cta">Confirm &amp; Unlock</button>
+                <button id="btn-revoke-peer" class="btn frosted-danger hidden">Lock</button>
+              </div>
+            </div>
+
+            <div class="mesh-segments" aria-hidden="true">
+              <span class="active"></span><span></span><span></span>
+            </div>
+          </section>
+        </div>
+
+        <!-- Activity Log View (Cleanly separated under Activity nav tab by default) -->
+        <section class="bento-card full-width hidden" id="section-audit" aria-labelledby="heading-audit">
+          <div class="card-head">
+            <div class="audit-title-group">
+              <h2 id="heading-audit">Activity</h2>
+              <div class="filter-pills" role="group" aria-label="Filter activity">
+                <button type="button" class="filter-pill active" data-filter="all">All</button>
+                <button type="button" class="filter-pill" data-filter="zta">Security</button>
+                <button type="button" class="filter-pill" data-filter="grpc">Room</button>
+                <button type="button" class="filter-pill" data-filter="nat">Network</button>
+                <button type="button" class="filter-pill" data-filter="rtc">Tunnel</button>
+              </div>
+            </div>
+            <button id="btn-clear-log" class="btn ghost-pill tiny">Clear</button>
+          </div>
+          <div class="audit-log" id="audit-log"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <script type="module" src="/app.mjs"></script>
+</body>
+</html>
